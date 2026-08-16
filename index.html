@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#1F5C56" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Five Crowns" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<title>Five Crowns Scorekeeper</title>
+<style>
+  :root {
+    --ivory: #FAF6EC;
+    --ivory-card: #FFFDF7;
+    --ink: #2B2420;
+    --muted: #8A7F6E;
+    --muted2: #6B6055;
+    --line: #E4DCC9;
+    --line-soft: #EDE6D6;
+    --gold: #C9A227;
+    --gold-deep: #8A5A00;
+    --teal: #1F5C56;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior-y: none;
+  }
+  .serif {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  }
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Courier New", monospace;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top)) 16px 40px;
+  }
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  h1 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .subtitle { color: var(--muted2); font-size: 0.85rem; margin: 2px 0 0; }
+  button {
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-ghost {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.85rem;
+    color: var(--muted2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: transparent;
+  }
+  .btn-ghost:active { background: #F0EAD9; }
+  .add-row { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type=text] {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--ivory-card);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-size: 0.95rem;
+    color: var(--ink);
+    outline: none;
+    font-family: inherit;
+  }
+  input[type=text]:focus { border-color: var(--teal); }
+  .btn-add {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--teal);
+    color: var(--ivory);
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-add:disabled { opacity: 0.45; }
+  .empty {
+    text-align: center;
+    border: 1.5px dashed var(--line);
+    border-radius: 12px;
+    padding: 56px 20px;
+    color: var(--muted);
+  }
+  .empty svg { margin-bottom: 10px; }
+  .empty p.big {
+    font-size: 1.05rem;
+    color: var(--ink);
+    margin: 0 0 4px;
+  }
+  .empty p.small { font-size: 0.85rem; margin: 0; }
+  .table-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: center; }
+  thead th {
+    padding-bottom: 8px;
+    vertical-align: bottom;
+  }
+  .round-col-head {
+    text-align: left;
+    width: 74px;
+    min-width: 74px;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    position: sticky;
+    left: 0;
+    background: var(--ivory);
+  }
+  .player-head { min-width: 100px; padding: 0 6px 8px; }
+  .player-name-row { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .player-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .remove-btn { color: #B3A794; display: flex; padding: 2px; }
+  tbody tr { border-top: 1px solid var(--line-soft); }
+  .round-cell {
+    text-align: left;
+    padding: 6px 8px 6px 0;
+    position: sticky;
+    left: 0;
+    background: var(--ivory);
+  }
+  .wild-badge { display: flex; align-items: center; gap: 8px; }
+  .wild-chip {
+    width: 30px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--gold);
+    background: var(--ivory-card);
+    color: var(--gold-deep);
+    font-weight: 700;
+    font-size: 1rem;
+    box-shadow: 0 1px 2px rgba(43,36,32,0.12);
+    flex-shrink: 0;
+  }
+  .wild-chip.small { font-size: 0.78rem; }
+  .pip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 46px;
+  }
+  .pip { width: 4px; height: 4px; border-radius: 50%; background: var(--teal); opacity: 0.55; }
+  .score-cell { padding: 6px; }
+  input[type=number] {
+    width: 100%;
+    text-align: center;
+    border: 1px solid var(--line);
+    background: var(--ivory-card);
+    border-radius: 8px;
+    padding: 9px 4px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+  }
+  input[type=number]:focus { border-color: var(--teal); }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  tfoot tr { border-top: 2px solid var(--gold); }
+  .total-cell { padding-top: 12px; }
+  .total-label {
+    text-align: left;
+    padding-top: 12px;
+    padding-right: 8px;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    position: sticky;
+    left: 0;
+    background: var(--ivory);
+  }
+  .total-val-row { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .total-val { font-weight: 700; font-size: 1.15rem; }
+  .total-val.leader { color: var(--gold-deep); }
+  .offline-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.7rem; color: var(--muted2);
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title-row">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7Z"/><path d="M5 19h14"/></svg>
+        <h1 class="serif">Five Crowns</h1>
+      </div>
+      <p class="subtitle">Lowest total after 11 rounds wins.</p>
+    </div>
+    <button class="btn-ghost" id="resetBtn" style="display:none;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      New game
+    </button>
+  </div>
+
+  <div class="add-row">
+    <input type="text" id="nameInput" placeholder="Player name" maxlength="20" autocomplete="off" />
+    <button class="btn-add" id="addBtn" disabled>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add
+    </button>
+  </div>
+
+  <div id="emptyState" class="empty">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7Z"/><path d="M5 19h14"/></svg>
+    <p class="big serif">Add players to start the game</p>
+    <p class="small">Deal begins at 3 cards, threes wild, and grows each round.</p>
+  </div>
+
+  <div id="tableWrap" class="table-scroll" style="display:none;">
+    <table>
+      <thead>
+        <tr id="headRow">
+          <th class="round-col-head">Round</th>
+        </tr>
+      </thead>
+      <tbody id="bodyRows"></tbody>
+      <tfoot>
+        <tr id="footRow">
+          <td class="total-label">Total</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="offline-pill">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    Works fully offline — scores saved on this device
+  </div>
+</div>
+
+<script>
+const ROUNDS = [
+  { cards: 3, wild: "3" },
+  { cards: 4, wild: "4" },
+  { cards: 5, wild: "5" },
+  { cards: 6, wild: "6" },
+  { cards: 7, wild: "7" },
+  { cards: 8, wild: "8" },
+  { cards: 9, wild: "9" },
+  { cards: 10, wild: "10" },
+  { cards: 11, wild: "J" },
+  { cards: 12, wild: "Q" },
+  { cards: 13, wild: "K" },
+];
+const PLAYER_COLORS = ["#7A2E3A", "#1F5C56", "#8A5A00", "#3B4C7A", "#5C3B7A", "#2E6B3E"];
+const STORAGE_KEY = "five-crowns-game-v1";
+
+let state = { players: [], scores: {} };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function uid() {
+  return "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+}
+
+function addPlayer() {
+  const input = document.getElementById("nameInput");
+  const name = input.value.trim();
+  if (!name) return;
+  const id = uid();
+  state.players.push({ id, name });
+  state.scores[id] = Array(ROUNDS.length).fill("");
+  input.value = "";
+  document.getElementById("addBtn").disabled = true;
+  save();
+  render();
+  input.focus();
+}
+
+function removePlayer(id) {
+  state.players = state.players.filter(p => p.id !== id);
+  delete state.scores[id];
+  save();
+  render();
+}
+
+function setScore(playerId, roundIdx, value) {
+  if (value !== "" && !/^-?\d{0,3}$/.test(value)) return;
+  if (!state.scores[playerId]) state.scores[playerId] = Array(ROUNDS.length).fill("");
+  state.scores[playerId][roundIdx] = value;
+  save();
+  renderTotalsOnly();
+}
+
+function total(playerId) {
+  const arr = state.scores[playerId] || [];
+  return arr.reduce((sum, v) => sum + (v === "" || v === undefined ? 0 : Number(v)), 0);
+}
+
+function anyScoresEntered() {
+  return Object.values(state.scores).some(arr => (arr || []).some(v => v !== ""));
+}
+
+function resetGame() {
+  if (state.players.length === 0) return;
+  if (!confirm("Clear all scores and players? This can't be undone.")) return;
+  state = { players: [], scores: {} };
+  save();
+  render();
+}
+
+function pipGrid(count) {
+  let html = '<div class="pip-grid">';
+  for (let i = 0; i < count; i++) html += '<span class="pip"></span>';
+  html += '</div>';
+  return html;
+}
+
+function render() {
+  const empty = document.getElementById("emptyState");
+  const tableWrap = document.getElementById("tableWrap");
+  const resetBtn = document.getElementById("resetBtn");
+  resetBtn.style.display = (state.players.length > 0 || anyScoresEntered()) ? "flex" : "none";
+
+  if (state.players.length === 0) {
+    empty.style.display = "block";
+    tableWrap.style.display = "none";
+    return;
+  }
+  empty.style.display = "none";
+  tableWrap.style.display = "block";
+
+  // Head row
+  const headRow = document.getElementById("headRow");
+  headRow.innerHTML = '<th class="round-col-head">Round</th>';
+  state.players.forEach((p, i) => {
+    const color = PLAYER_COLORS[i % PLAYER_COLORS.length];
+    const th = document.createElement("th");
+    th.className = "player-head";
+    th.innerHTML = `
+      <div class="player-name-row">
+        <span class="dot" style="background:${color}"></span>
+        <span class="player-name serif">${escapeHtml(p.name)}</span>
+        <button class="remove-btn" data-remove="${p.id}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>`;
+    headRow.appendChild(th);
+  });
+
+  // Body rows
+  const body = document.getElementById("bodyRows");
+  body.innerHTML = "";
+  ROUNDS.forEach((r, roundIdx) => {
+    const tr = document.createElement("tr");
+    const wildChipClass = r.wild === "10" ? "wild-chip small" : "wild-chip";
+    let rowHtml = `
+      <td class="round-cell">
+        <div class="wild-badge">
+          <div class="${wildChipClass} serif">${r.wild}</div>
+          ${pipGrid(r.cards)}
+        </div>
+      </td>`;
+    state.players.forEach(p => {
+      const val = (state.scores[p.id] && state.scores[p.id][roundIdx] !== undefined) ? state.scores[p.id][roundIdx] : "";
+      rowHtml += `<td class="score-cell"><input type="number" inputmode="numeric" placeholder="0" value="${val}" data-player="${p.id}" data-round="${roundIdx}" /></td>`;
+    });
+    tr.innerHTML = rowHtml;
+    body.appendChild(tr);
+  });
+
+  attachHandlers();
+  renderTotalsOnly();
+}
+
+function renderTotalsOnly() {
+  const footRow = document.getElementById("footRow");
+  footRow.innerHTML = '<td class="total-label">Total</td>';
+  const totals = state.players.map(p => ({ id: p.id, total: total(p.id) }));
+  const minTotal = totals.length ? Math.min(...totals.map(t => t.total)) : null;
+  const entered = anyScoresEntered();
+
+  state.players.forEach(p => {
+    const t = total(p.id);
+    const isLeader = entered && t === minTotal;
+    const td = document.createElement("td");
+    td.className = "total-cell";
+    td.innerHTML = `
+      <div class="total-val-row">
+        ${isLeader ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M17 5a5 5 0 0 1-10 0M5 5H3a2 2 0 0 0 2 2M19 5h2a2 2 0 0 1-2 2M5 5h14v2a7 7 0 0 1-14 0V5Z"/></svg>' : ''}
+        <span class="total-val serif ${isLeader ? 'leader' : ''}">${t}</span>
+      </div>`;
+    footRow.appendChild(td);
+  });
+}
+
+function attachHandlers() {
+  document.querySelectorAll("[data-remove]").forEach(btn => {
+    btn.addEventListener("click", () => removePlayer(btn.getAttribute("data-remove")));
+  });
+  document.querySelectorAll("input[data-player]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      setScore(inp.getAttribute("data-player"), Number(inp.getAttribute("data-round")), inp.value);
+    });
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById("nameInput").addEventListener("input", (e) => {
+  document.getElementById("addBtn").disabled = !e.target.value.trim();
+});
+document.getElementById("nameInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") addPlayer();
+});
+document.getElementById("addBtn").addEventListener("click", addPlayer);
+document.getElementById("resetBtn").addEventListener("click", resetGame);
+
+load();
+render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
